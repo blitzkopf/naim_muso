@@ -204,7 +204,11 @@ class NaimMediaPlayer(BaseEntity, MediaPlayerEntity):
     def state(self) -> MediaPlayerState | None:
         """State of the player. Is it on or off?"""
         stbystate = None
-        assert self._device and self._device.state and self._device.standbystatus
+        # The first state write can happen before any reply has arrived from the
+        # device (NaimCo.startup() only schedules the connection task), so the
+        # standby status may not be known yet. Report "unknown" instead of raising.
+        if not (self._device and self._device.state and self._device.standbystatus):
+            return None
         try:
             stbystate = self._device.standbystatus.get("state")
             if stbystate == "ON":
